@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="data:,">
+  <title>Kirim Masukan</title>
+  <style>
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #0d0d0f; color: #f7f0d6; font: 17px/1.5 system-ui, sans-serif; }
+    main { max-width: 34em; padding: 24px; }
+    h1 { color: #f2c254; margin: 0 0 8px; }
+    textarea { box-sizing: border-box; width: 100%; height: 8em; margin: 12px 0; padding: 12px; background: #1c1c20; color: inherit; border: 1px solid #555; border-radius: 8px; font: inherit; }
+    button { background: #f2c254; color: #111; border: 0; border-radius: 8px; padding: 12px 20px; font: inherit; font-weight: 700; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Kirim Masukan</h1>
+    <p>Formulirnya belum dibuka. Salin catatan permainan ini, tambahkan ceritamu, lalu kirim ke orang yang memberimu link game ini.</p>
+    <textarea id="catatan" aria-label="Catatan permainan" readonly></textarea>
+    <button id="salin">Salin catatan</button>
+  </main>
+  <script>
+    // Tempel "link yang sudah diisi" dari Google Form di sini, dengan jawaban kolom progres diisi kata PROGRES.
+    const FORMULIR = "";
+    const agen = navigator.userAgent, alat = (agen.match(/\(([^)]*)\)/) || [, "?"])[1];
+    const peramban = (agen.match(/(Edg|OPR|SamsungBrowser|Firefox|CriOS|Chrome|Version)\/\d+/) || ["?"])[0].replace("Version", "Safari");
+    const progres = (new URLSearchParams(location.search).get("progres") || "Belum mulai main").slice(0, 400) + " | " + alat + ", " + peramban + ", layar " + screen.width + "x" + screen.height;
+    if (FORMULIR) location.replace(FORMULIR.replace("PROGRES", encodeURIComponent(progres)));
+    const kotak = document.getElementById("catatan"), tombol = document.getElementById("salin");
+    kotak.value = progres;
+    tombol.onclick = async () => {
+      try { await navigator.clipboard.writeText(progres); tombol.textContent = "Tersalin"; }
+      catch { kotak.select(); tombol.textContent = "Tekan lama teksnya untuk menyalin"; }
+    };
+  </script>
+</body>
+</html>
