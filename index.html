@@ -35,11 +35,20 @@
       if (!window.BAGIAN) return DATA;
       let masuk = 0;
       const bagian = await Promise.all(Array.from({ length: BAGIAN.jumlah }, async (_, i) => {
-        const r = await fetch(DATA + "." + i + "?" + BAGIAN.total);
-        if (!r.ok) throw new Error("bagian " + i + ": " + r.status);
-        const isi = [], baca = r.body.getReader();
-        for (let q; !(q = await baca.read()).done;) { isi.push(q.value); masuk += q.value.length; el("bar").value = 0.7 * masuk / BAGIAN.total; }
-        return new Blob(isi);
+        for (let coba = 1; ; coba++) { // koneksi putus di tengah jalan: potongan itu saja yang diulang
+          let dapat = 0;
+          try {
+            const r = await fetch(DATA + "." + i + "?" + BAGIAN.total);
+            if (!r.ok) throw new Error("bagian " + i + ": " + r.status);
+            const isi = [], baca = r.body.getReader();
+            for (let q; !(q = await baca.read()).done;) { isi.push(q.value); dapat += q.value.length; masuk += q.value.length; el("bar").value = 0.7 * masuk / BAGIAN.total; }
+            return new Blob(isi);
+          } catch (e) {
+            masuk -= dapat;
+            if (coba === 5) throw e;
+            await new Promise(s => setTimeout(s, 1500 * coba));
+          }
+        }
       }));
       const utuh = new Blob(bagian);
       if (utuh.size !== BAGIAN.total) throw new Error("unduhan tidak lengkap");
