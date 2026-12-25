@@ -28,8 +28,9 @@
   <script src="Build/WebTrial.loader.js"></script>
   <script>
     const el = id => document.getElementById(id);
-    window.BAGIAN = { jumlah: 3, total: 117155659, versi: "3D720282A5FD" };
+    window.BAGIAN = { jumlah: 3, total: 117155659, versi: "95326848A5CF" };
     const DATA = "Build/WebTrial.data.unityweb";
+    const VERSI = window.BAGIAN ? "?" + BAGIAN.versi : "";
     // Data dipecah saat build (BuatWeb.Pecah); diunduh sekali, disimpan di browser, dan dipakai lagi sampai versinya berubah.
     async function ambilData() {
       if (!window.BAGIAN) return DATA;
@@ -52,8 +53,8 @@
             if (!r.ok) throw new Error("bagian " + i + ": " + r.status);
             const isi = [], baca = r.body.getReader();
             for (let q; !(q = await baca.read()).done;) { isi.push(q.value); dapat += q.value.length; masuk += q.value.length; el("bar").value = 0.7 * masuk / BAGIAN.total; }
-            const utuh = new Blob(isi), panjang = +r.headers.get("Content-Length");
-            if (!panjang || panjang === utuh.size) await lemari?.put(alamat, new Response(utuh)).catch(() => {}); // penyimpanan penuh: tetap main
+            const utuh = new Blob(isi); // Content-Length tidak bisa dicocokkan: GitHub mengompres ulang; jumlah totalnya dicek di bawah
+            await lemari?.put(alamat, new Response(utuh)).catch(() => {}); // penyimpanan penuh: tetap main
             return utuh;
           } catch (e) {
             masuk -= dapat;
@@ -63,14 +64,14 @@
         }
       }));
       const utuh = new Blob(bagian);
-      if (utuh.size !== BAGIAN.total) throw new Error("unduhan tidak lengkap");
+      if (utuh.size !== BAGIAN.total) { await caches.delete(nama).catch(() => {}); throw new Error("unduhan tidak lengkap"); }
       return URL.createObjectURL(utuh);
     }
     ambilData().then(dataUrl => createUnityInstance(el("unity-canvas"), {
       dataUrl,
-      cacheControl: url => url.startsWith("blob:") ? "no-store" : "must-revalidate", // bagiannya sudah disimpan browser
-      frameworkUrl: "Build/WebTrial.framework.js.unityweb",
-      codeUrl: "Build/WebTrial.wasm.unityweb",
+      cacheControl: url => url.startsWith("blob:") ? "no-store" : VERSI ? "immutable" : "must-revalidate", // blob: bagiannya sudah disimpan di atas
+      frameworkUrl: "Build/WebTrial.framework.js.unityweb" + VERSI,
+      codeUrl: "Build/WebTrial.wasm.unityweb" + VERSI,
       streamingAssetsUrl: "StreamingAssets",
       companyName: "DefaultCompany",
       productName: "Bengkel 3D Trial",
