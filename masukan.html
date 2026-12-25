@@ -23,7 +23,7 @@
   </main>
   <script>
     // Tempel "link yang sudah diisi" dari Google Form di sini, dengan jawaban kolom progres diisi kata PROGRES.
-    const FORMULIR = "";
+    const FORMULIR = "https://docs.google.com/forms/d/e/1FAIpQLSdrWxBAs88VPaMH1Ux6DOgROl8BXOwVGpqyBT4WdhVxAqoxtA/viewform?usp=pp_url&entry.6232999=PROGRES";
     const agen = navigator.userAgent, alat = (agen.match(/\(([^)]*)\)/) || [, "?"])[1];
     const peramban = (agen.match(/(Edg|OPR|SamsungBrowser|Firefox|CriOS|Chrome|Version)\/\d+/) || ["?"])[0].replace("Version", "Safari");
     const progres = (new URLSearchParams(location.search).get("progres") || "Belum mulai main").slice(0, 400) + " | " + alat + ", " + peramban + ", layar " + screen.width + "x" + screen.height;
