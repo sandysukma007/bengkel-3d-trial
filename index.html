@@ -23,26 +23,38 @@
   <div id="muat">
     <h1>Bengkel 3D Trial</h1>
     <progress id="bar" max="1" value="0" aria-label="Memuat game"></progress>
-    <p id="ket" role="status">Mengunduh game. Pertama kali agak lama, berikutnya lebih cepat.</p>
+    <p id="ket" role="status">Memuat game...</p>
   </div>
   <script src="Build/WebTrial.loader.js"></script>
   <script>
     const el = id => document.getElementById(id);
-    window.BAGIAN = { jumlah: 3, total: 116521902 };
+    window.BAGIAN = { jumlah: 3, total: 117155659, versi: "3D720282A5FD" };
     const DATA = "Build/WebTrial.data.unityweb";
-    // Data dipecah saat build (BuatWeb.Pecah); diunduh bersamaan lalu disatukan. Nomor ukuran di alamatnya supaya versi baru tidak tercampur simpanan lama.
+    // Data dipecah saat build (BuatWeb.Pecah); diunduh sekali, disimpan di browser, dan dipakai lagi sampai versinya berubah.
     async function ambilData() {
       if (!window.BAGIAN) return DATA;
       let masuk = 0;
+      // Nama simpanan memuat alamat halaman: situs utama & trial berada di domain yang sama. Tanpa simpanan (mode privat) tetap jalan, hanya mengunduh lagi.
+      const milik = "bengkel " + location.pathname.replace(/index\.html$/, "") + " ", nama = milik + BAGIAN.versi;
+      const lemari = await (async () => {
+        for (const k of await caches.keys()) if (k.startsWith(milik) && k !== nama) await caches.delete(k);
+        return caches.open(nama);
+      })().catch(() => null);
       const bagian = await Promise.all(Array.from({ length: BAGIAN.jumlah }, async (_, i) => {
+        const alamat = DATA + "." + i + "?" + BAGIAN.versi;
+        const ada = await lemari?.match(alamat).then(r => r?.blob()).catch(() => null);
+        if (ada) { masuk += ada.size; el("bar").value = 0.7 * masuk / BAGIAN.total; return ada; }
+        el("ket").textContent = "Mengunduh game. Cukup sekali, berikutnya langsung main.";
         for (let coba = 1; ; coba++) { // koneksi putus di tengah jalan: potongan itu saja yang diulang
           let dapat = 0;
           try {
-            const r = await fetch(DATA + "." + i + "?" + BAGIAN.total);
+            const r = await fetch(alamat);
             if (!r.ok) throw new Error("bagian " + i + ": " + r.status);
             const isi = [], baca = r.body.getReader();
             for (let q; !(q = await baca.read()).done;) { isi.push(q.value); dapat += q.value.length; masuk += q.value.length; el("bar").value = 0.7 * masuk / BAGIAN.total; }
-            return new Blob(isi);
+            const utuh = new Blob(isi), panjang = +r.headers.get("Content-Length");
+            if (!panjang || panjang === utuh.size) await lemari?.put(alamat, new Response(utuh)).catch(() => {}); // penyimpanan penuh: tetap main
+            return utuh;
           } catch (e) {
             masuk -= dapat;
             if (coba === 5) throw e;
